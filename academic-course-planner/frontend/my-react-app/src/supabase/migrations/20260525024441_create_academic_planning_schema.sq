@@ -1,0 +1,279 @@
+
+/*
+  # Academic Course Planning System - Full Schema
+
+  1. New Tables
+    - `departments`
+      - `id` (uuid, primary key)
+      - `name` (text, department name)
+      - `code` (text, short code like CS, MATH)
+      - `description` (text)
+      - `created_at` (timestamptz)
+
+    - `instructors`
+      - `id` (uuid, primary key)
+      - `full_name` (text)
+      - `email` (text, unique)
+      - `department_id` (uuid, FK to departments)
+      - `title` (text, e.g., Professor, Associate Professor)
+      - `created_at` (timestamptz)
+
+    - `courses`
+      - `id` (uuid, primary key)
+      - `code` (text, unique - e.g., CS101)
+      - `title` (text)
+      - `description` (text)
+      - `credits` (int)
+      - `department_id` (uuid, FK to departments)
+      - `instructor_id` (uuid, FK to instructors)
+      - `max_capacity` (int)
+      - `status` (text - active, inactive, upcoming)
+      - `semester` (text)
+      - `year` (int)
+      - `created_at` (timestamptz)
+
+    - `students`
+      - `id` (uuid, primary key)
+      - `full_name` (text)
+      - `email` (text, unique)
+      - `student_id` (text, unique - e.g., STU001)
+      - `department_id` (uuid, FK)
+      - `enrollment_year` (int)
+      - `gpa` (numeric)
+      - `status` (text - active, graduated, suspended)
+      - `created_at` (timestamptz)
+
+    - `enrollments`
+      - `id` (uuid, primary key)
+      - `student_id` (uuid, FK to students)
+      - `course_id` (uuid, FK to courses)
+      - `enrolled_at` (timestamptz)
+      - `grade` (text, nullable)
+      - `status` (text - enrolled, dropped, completed)
+
+    - `schedules`
+      - `id` (uuid, primary key)
+      - `course_id` (uuid, FK to courses)
+      - `day_of_week` (text - Monday, Tuesday, etc.)
+      - `start_time` (time)
+      - `end_time` (time)
+      - `room` (text)
+      - `building` (text)
+
+  2. Security
+    - Enable RLS on all tables
+    - Add policies for authenticated users
+    - Public read access for demonstration purposes
+*/
+
+-- Departments
+CREATE TABLE IF NOT EXISTS departments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  code text NOT NULL UNIQUE,
+  description text DEFAULT '',
+  color text DEFAULT '#3B82F6',
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read departments"
+  ON departments FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert departments"
+  ON departments FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update departments"
+  ON departments FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete departments"
+  ON departments FOR DELETE
+  TO authenticated
+  USING (true);
+
+-- Instructors
+CREATE TABLE IF NOT EXISTS instructors (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  title text DEFAULT 'Lecturer',
+  phone text DEFAULT '',
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE instructors ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read instructors"
+  ON instructors FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert instructors"
+  ON instructors FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update instructors"
+  ON instructors FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete instructors"
+  ON instructors FOR DELETE
+  TO authenticated
+  USING (true);
+
+-- Courses
+CREATE TABLE IF NOT EXISTS courses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  title text NOT NULL,
+  description text DEFAULT '',
+  credits integer DEFAULT 3,
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  instructor_id uuid REFERENCES instructors(id) ON DELETE SET NULL,
+  max_capacity integer DEFAULT 30,
+  status text DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'upcoming')),
+  semester text DEFAULT 'Fall',
+  year integer DEFAULT 2025,
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE courses ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read courses"
+  ON courses FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert courses"
+  ON courses FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update courses"
+  ON courses FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete courses"
+  ON courses FOR DELETE
+  TO authenticated
+  USING (true);
+
+-- Students
+CREATE TABLE IF NOT EXISTS students (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  student_id text NOT NULL UNIQUE,
+  department_id uuid REFERENCES departments(id) ON DELETE SET NULL,
+  enrollment_year integer DEFAULT 2024,
+  gpa numeric(3,2) DEFAULT 0.00,
+  status text DEFAULT 'active' CHECK (status IN ('active', 'graduated', 'suspended')),
+  phone text DEFAULT '',
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read students"
+  ON students FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert students"
+  ON students FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update students"
+  ON students FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete students"
+  ON students FOR DELETE
+  TO authenticated
+  USING (true);
+
+-- Enrollments
+CREATE TABLE IF NOT EXISTS enrollments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  course_id uuid NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  enrolled_at timestamptz DEFAULT now(),
+  grade text DEFAULT NULL,
+  status text DEFAULT 'enrolled' CHECK (status IN ('enrolled', 'dropped', 'completed')),
+  UNIQUE(student_id, course_id)
+);
+
+ALTER TABLE enrollments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read enrollments"
+  ON enrollments FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert enrollments"
+  ON enrollments FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update enrollments"
+  ON enrollments FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete enrollments"
+  ON enrollments FOR DELETE
+  TO authenticated
+  USING (true);
+
+-- Schedules
+CREATE TABLE IF NOT EXISTS schedules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  day_of_week text NOT NULL CHECK (day_of_week IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')),
+  start_time time NOT NULL,
+  end_time time NOT NULL,
+  room text DEFAULT '',
+  building text DEFAULT '',
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE schedules ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read schedules"
+  ON schedules FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Authenticated users can insert schedules"
+  ON schedules FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can update schedules"
+  ON schedules FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can delete schedules"
+  ON schedules FOR DELETE
+  TO authenticated
+  USING (true);

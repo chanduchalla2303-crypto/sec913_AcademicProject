@@ -1,0 +1,25 @@
+1) PostgreSQL / pgAdmin:
+   CREATE DATABASE academic_planner;
+   Open db/schema.sql and run it.
+
+2) Spring Boot:
+   cd backend
+   mvn spring-boot:run
+   Runs on http://localhost:8001
+
+3) FastAPI:
+   cd frontend\fastapi-gateway
+   python -m venv venv
+   venv\Scripts\activate
+   pip install -r requirements.txt
+   uvicorn main:app --reload --port 8005
+
+4) React:
+   cd frontend
+   npm install
+   npm run dev
+
+Login:
+   email: mahi@student.com
+   password: student123
+   If the database already exists, run db\add-login-password.sql in pgAdmin once.
